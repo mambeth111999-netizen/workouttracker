@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101318">
+<title>Тренировочный дневник</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#101318;--panel:#1b2029;--panel2:#242b36;--text:#f4f6fa;--muted:#aab3c2;--accent:#69a7ff;--green:#55c58a;--line:#303846;--danger:#ff858f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:0 14px 36px}
+header{padding:20px 4px 12px}h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:0}p{color:var(--muted);line-height:1.45;margin:6px 0}
+.tabs,.subtabs{display:flex;gap:7px;overflow:auto;padding:5px 0 13px}.tab{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:10px 13px;white-space:nowrap}.tab.active{background:var(--accent);color:#08111f;border-color:var(--accent);font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:10px 0}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{font-size:12px;color:var(--accent);background:#21334d;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.progress{height:7px;background:var(--panel2);border-radius:8px;overflow:hidden;margin:12px 0}.progress span{display:block;height:100%;background:var(--green)}
+.exercise{padding:12px 0;border-top:1px solid var(--line)}.exercise:first-of-type{border-top:0}
+.meta,.small{font-size:12px;color:var(--muted);margin:5px 0 9px}
+label{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14px}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}
+input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:11px;border-radius:10px;margin:5px 0 10px;font:inherit}
+input[type=number]{width:78px;padding:8px;margin:0}
+textarea{resize:vertical}
+.log{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.log span{font-size:12px;color:var(--muted)}
+button.action{border:0;background:var(--accent);color:#07111f;font-weight:700;padding:11px 13px;border-radius:11px;margin:5px 5px 0 0}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#42272b;color:#ffb8bd;border:1px solid #704047}
+button:disabled{opacity:.45}
+.builder label{display:block;margin-top:8px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.exercise-row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.exercise-row>div:first-child{min-width:0}.exercise-row strong{display:block;overflow-wrap:anywhere}.exercise-row small{display:block;color:var(--muted);margin-top:4px}
+.day-card{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.day-card .info{min-width:0}.day-card .info strong{display:block}.day-card .info small{color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 0}
+.notice{background:#202b38;border:1px solid #34465c;border-radius:12px;padding:11px;color:#cbd9eb;font-size:13px;line-height:1.45}
+@media(max-width:360px){.grid{grid-template-columns:1fr}.topline{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Тренировочный дневник</h1>
+ <p>Готовая программа на неделю и конструктор собственных программ.</p>
+</header>
+<div class="tabs" id="mainTabs"></div>
+<main id="content"></main>
+<footer>Изменения сохраняются в браузере Telegram на этом устройстве.</footer>
+<script>
+const DEFAULT_PROGRAM = {
+ id:"default",
+ name:"Моя базовая программа",
+ days:[
+  {id:"mon",day:"ПН",title:"PUSH",subtitle:"Грудь · плечи · трицепс",type:"workout",warm:"10 минут",cool:"4 минуты",items:[
+   {name:"Жим штанги лёжа",sets:3,reps:"6–10",rest:"2–3 мин"},{name:"Наклонный жим гантелей",sets:3,reps:"8–12",rest:"2 мин"},{name:"Кроссовер",sets:2,reps:"12–15",rest:"60–90 сек"},{name:"Жим гантелей сидя",sets:2,reps:"8–12",rest:"2 мин"},{name:"Махи гантелями в стороны",sets:3,reps:"12–15",rest:"60–90 сек"},{name:"Разгибание рук на блоке",sets:3,reps:"10–15",rest:"60–90 сек"},{name:"Разгибание рук из-за головы",sets:2,reps:"10–15",rest:"60–90 сек"}]},
+  {id:"tue",day:"ВТ",title:"Восстановление",subtitle:"Лёгкая активность",type:"rest",items:[
+   {name:"Прогулка — 15–25 минут"},{name:"Лёгкая подвижность плеч — 5 минут"},{name:"Мягкая растяжка грудных мышц — 3–5 минут"},{name:"Обычная активность и полноценное питание"}]},
+  {id:"wed",day:"СР",title:"PULL",subtitle:"Спина · бицепс · задняя дельта",type:"workout",warm:"10 минут",cool:"4 минуты",items:[
+   {name:"Подтягивания",sets:3,reps:"6–10",rest:"2–3 мин"},{name:"Тяга штанги в наклоне",sets:3,reps:"8–12",rest:"2–3 мин"},{name:"Тяга верхнего блока",sets:2,reps:"10–12",rest:"90–120 сек"},{name:"Горизонтальная тяга блока",sets:2,reps:"10–12",rest:"90–120 сек"},{name:"Обратные разведения на блоке",sets:3,reps:"12–15",rest:"60–90 сек"},{name:"Сгибания на скамье Скотта",sets:3,reps:"10–12",rest:"60–90 сек"},{name:"Молотковые сгибания",sets:2,reps:"10–12",rest:"60–90 сек"}]},
+  {id:"thu",day:"ЧТ",title:"Восстановление",subtitle:"Лёгкая активность",type:"rest",items:[
+   {name:"Прогулка — 15–25 минут"},{name:"Подвижность плеч и лопаток — 5 минут"},{name:"Лёгкая растяжка спины — 3–5 минут"},{name:"Обычная активность и полноценное питание"}]},
+  {id:"fri",day:"ПТ",title:"UPPER",subtitle:"Всё верхнее тело",type:"workout",warm:"10 минут",cool:"6 минут",items:[
+   {name:"Жим гантелей лёжа",sets:3,reps:"8–12",rest:"2 мин"},{name:"Тяга нижнего блока",sets:3,reps:"10–12",rest:"90–120 сек"},{name:"Наклонный жим гантелей",sets:2,reps:"10–12",rest:"2 мин"},{name:"Подтягивания обратным хватом",sets:2,reps:"6–10",rest:"2–3 мин"},{name:"Махи гантелями в стороны",sets:2,reps:"12–15",rest:"60–90 сек"},{name:"Сгибания рук с EZ-штангой",sets:2,reps:"10–12",rest:"60–90 сек"},{name:"Разгибания рук на блоке",sets:2,reps:"10–12",rest:"60–90 сек"}]},
+  {id:"sat",day:"СБ",title:"Активное восстановление",subtitle:"Без тяжёлой силовой нагрузки",type:"rest",items:[
+   {name:"Прогулка — 20–30 минут"},{name:"Лёгкая подвижность — 5–10 минут"},{name:"Отдых от силовых упражнений"},{name:"Питание и сон"}]},
+  {id:"sun",day:"ВС",title:"Полный отдых",subtitle:"Восстановление",type:"rest",items:[
+   {name:"Без обязательной тренировки"},{name:"Обычная повседневная активность"},{name:"Полноценное питание и вода"},{name:"Сон 8–10 часов"}]}
+ ]
+};
+const DAYS=[["mon","ПН"],["tue","ВТ"],["wed","СР"],["thu","ЧТ"],["fri","ПТ"],["sat","СБ"],["sun","ВС"]];
+const PROGRAMS_KEY="trainingDiary_programs_v3";
+const ACTIVE_KEY="trainingDiary_activeProgram_v3";
+const STATE_KEY="trainingDiary_state_v3";
+const OLD_STATE_KEY="trainingDiary_v1";
+let programs=loadPrograms();
+let activeProgramId=localStorage.getItem(ACTIVE_KEY)||"default";
+let activeDayId="mon";
+let screen="week";
+let editingDayId=null;
+let draftItems=[];
+let workoutState=JSON.parse(localStorage.getItem(STATE_KEY)||localStorage.getItem(OLD_STATE_KEY)||"{}");
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function safeRead(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch(e){return fallback}}
+function loadPrograms(){
+ const saved=safeRead(PROGRAMS_KEY,null);
+ if(Array.isArray(saved)&&saved.length)return saved;
+ // Upgrade an earlier custom-program version while retaining the built-in weekly plan.
+ const old=safeRead("trainingDiary_customPrograms_v1",[]);
+ const migrated=clone(DEFAULT_PROGRAM);
+ if(Array.isArray(old)&&old.length){
+  old.forEach((d,i)=>{migrated.days.push({id:"extra_"+i,day:"ДОП",title:d.name||"Моя тренировка",subtitle:"Пользовательский день",type:"workout",warm:"",cool:"",items:(d.items||[]).map(x=>({name:x.name,sets:Number(x.sets)||3,reps:x.reps||"8–12",rest:x.rest||"90 сек"}))})});
+ }
+ return [migrated];
+}
+function activeProgram(){return programs.find(p=>p.id===activeProgramId)||programs[0]}
+function savePrograms(){localStorage.setItem(PROGRAMS_KEY,JSON.stringify(programs));localStorage.setItem(ACTIVE_KEY,activeProgramId)}
+function saveState(){localStorage.setItem(STATE_KEY,JSON.stringify(workoutState))}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function dayStateId(day){return activeProgramId+"_"+day.id}
+function doneFor(day){const s=workoutState[dayStateId(day)]||{};return day.items.filter((_,i)=>s.done&&s.done[i]).length}
+function renderTabs(){
+ const p=activeProgram();
+ document.getElementById("mainTabs").innerHTML=
+  `<button class="tab ${screen==='week'?'active':''}" onclick="screen='week';editingDayId=null;render()">📅 Неделя</button>
+   <button class="tab ${screen==='manage'?'active':''}" onclick="screen='manage';render()">🛠 Конструктор</button>
+   <button class="tab ${screen==='programs'?'active':''}" onclick="screen='programs';render()">📚 Программы</button>`;
+}
+function render(){
+ renderTabs();
+ const root=document.getElementById("content");
+ if(screen==="manage"){renderEditor(root);return}
+ if(screen==="programs"){renderPrograms(root);return}
+ renderWeek(root);
+}
+function renderWeek(root){
+ const p=activeProgram();
+ let out=`<section class="card"><div class="topline"><div><div class="small">ТЕКУЩАЯ ПРОГРАММА</div><h2>${esc(p.name)}</h2></div><span class="tag">${p.days.length} дней</span></div><p>Выбери день недели, чтобы открыть тренировку. Чтобы изменить расписание, перейди в «Конструктор».</p></section>`;
+ out+=`<div class="tabs">`;
+ p.days.forEach(d=>out+=`<button class="tab ${activeDayId===d.id?'active':''}" onclick="activeDayId='${d.id}';render()">${esc(d.day)}</button>`);
+ out+=`</div>`;
+ const d=p.days.find(x=>x.id===activeDayId)||p.days[0];
+ if(!d){root.innerHTML=out+`<section class="card">В этой программе пока нет дней. Открой конструктор и добавь день.</section>`;return}
+ const done=doneFor(d),pct=d.items.length?Math.round(done/d.items.length*100):0;
+ out+=`<section class="card"><div class="topline"><div><h2>${esc(d.day)} — ${esc(d.title)}</h2><p>${esc(d.subtitle||"")}</p></div><span class="tag">${d.type==="workout"?"СИЛОВАЯ":"ВОССТАНОВЛЕНИЕ"}</span></div><div class="progress"><span style="width:${pct}%"></span></div><div class="small">${done} из ${d.items.length} пунктов выполнено</div></section>`;
+ if(d.type==="workout")out+=`<section class="card"><h3>План по времени</h3><p>Разминка: ${esc(d.warm||"по самочувствию")} · Заминка: ${esc(d.cool||"по самочувствию")}</p><p>Отдых между подходами указан у каждого упражнения. Не нужно сокращать паузы ради расписания.</p></section>`;
+ else out+=`<section class="card"><h3>Восстановление</h3><p>Отмечай пункты по мере выполнения. Если чувствуешь выраженную усталость или боль, выбирай отдых вместо дополнительной нагрузки.</p></section>`;
+ d.items.forEach((it,i)=>{
+  const sid=dayStateId(d),s=workoutState[sid]||{},log=(s.logs&&s.logs[i])||{};
+  if(d.type==="workout"){
+   out+=`<section class="card exercise"><div class="topline"><h3>${i+1}. ${esc(it.name)}</h3><label><input type="checkbox" ${s.done&&s.done[i]?"checked":""} onchange="toggleDone('${sid}',${i})"> Готово</label></div><div class="meta">${it.sets} подхода × ${esc(it.reps)} · Отдых: ${esc(it.rest)}</div><div class="log"><span>Вес (кг)</span><input type="number" min="0" step="0.5" value="${esc(log.weight||"")}" onchange="setLog('${sid}',${i},'weight',this.value)"><span>Повторы</span><input type="number" min="0" step="1" value="${esc(log.reps||"")}" onchange="setLog('${sid}',${i},'reps',this.value)"></div></section>`;
+  }else{
+   out+=`<section class="card"><label><input type="checkbox" ${s.done&&s.done[i]?"checked":""} onchange="toggleDone('${sid}',${i})">${esc(it.name)}</label></section>`;
+  }
+ });
+ const s=workoutState[dayStateId(d)]||{};
+ out+=`<section class="card"><h3>Заметки дня</h3><textarea id="notes" rows="3" placeholder="Самочувствие, техника, что улучшить...">${esc(s.notes||"")}</textarea><button class="action" onclick="saveNotes('${dayStateId(d)}')">Сохранить заметку</button><button class="action secondary" onclick="resetDay('${dayStateId(d)}')">Сбросить отметки дня</button></section>`;
+ root.innerHTML=out;
+}
+function renderEditor(root){
+ const p=activeProgram();
+ if(editingDayId){renderDayEditor(root,p);return}
+ let out=`<section class="card"><h2>Конструктор недели</h2><p>Сейчас редактируется программа «${esc(p.name)}». Можно менять любой день, добавлять упражнения, создавать дни восстановления и удалять ненужные дни.</p><button class="action" onclick="addDay()">＋ Добавить день недели</button></section>`;
+ p.days.forEach(d=>{
+  out+=`<section class="card day-card"><div class="info"><strong>${esc(d.day)} — ${esc(d.title)}</strong><small>${d.type==="workout"?"Силовая": "Восстановление"} · ${d.items.length} пунктов</small></div><div><button class="action secondary" onclick="editDay('${d.id}')">Изменить</button><button class="action danger" onclick="removeDay('${d.id}')">×</button></div></section>`;
+ });
+ out+=`<section class="card"><button class="action" onclick="savePrograms();alert('Программа сохранена')">Сохранить изменения</button><button class="action secondary" onclick="duplicateProgram()">Сохранить как новую программу</button><p class="small">Изменения сохраняются автоматически на этом устройстве.</p></section>`;
+ root.innerHTML=out;
+}
+function renderDayEditor(root,p){
+ const d=p.days.find(x=>x.id===editingDayId);if(!d){editingDayId=null;render();return}
+ let out=`<section class="card builder"><button class="action secondary" onclick="editingDayId=null;savePrograms();render()">← К неделе</button><h2>Настройка дня</h2>
+ <label>День недели</label><select id="editDayCode">${DAYS.map(([id,label])=>`<option value="${id}" ${d.id===id?'selected':''}>${label}</option>`).join("")}<option value="extra" ${!DAYS.some(x=>x[0]===d.id)?'selected':''}>Дополнительный день</option></select>
+ <label>Название тренировки</label><input id="editDayTitle" value="${esc(d.title)}" placeholder="Например, Ноги">
+ <label>Описание</label><input id="editDaySubtitle" value="${esc(d.subtitle||"")}" placeholder="Например, ноги и корпус">
+ <label>Тип дня</label><select id="editDayType" onchange="toggleDayTypeFields()"><option value="workout" ${d.type==="workout"?"selected":""}>Силовая тренировка</option><option value="rest" ${d.type==="rest"?"selected":""}>Восстановление / отдых</option></select>
+ <div id="warmFields" class="${d.type==="rest"?"hidden":""}"><div class="grid"><div><label>Разминка</label><input id="editWarm" value="${esc(d.warm||"10 минут")}"></div><div><label>Заминка</label><input id="editCool" value="${esc(d.cool||"5 минут")}"></div></div></div>
+ <h3 style="margin-top:14px">Пункты дня</h3><div id="editItems"></div>
+ <label>Название упражнения / пункта</label><input id="newItemName" placeholder="Например, приседания с гантелью">
+ <div id="workoutFields"><div class="grid"><div><label>Подходы</label><input id="newSets" type="number" min="1" max="20" value="3"></div><div><label>Повторения</label><input id="newReps" value="8–12" placeholder="8–12"></div></div><label>Отдых</label><input id="newRest" value="90 сек" placeholder="90 сек"></div>
+ <button class="action" onclick="addItemToDay()">＋ Добавить пункт</button>
+ <button class="action" onclick="saveDayEditor()">Сохранить день</button>
+ </section>`;
+ root.innerHTML=out;renderEditItems(d);toggleDayTypeFields();
+}
+function renderEditItems(d){
+ const el=document.getElementById("editItems");if(!el)return;
+ el.innerHTML=d.items.length?d.items.map((it,i)=>`<div class="exercise-row"><div><strong>${i+1}. ${esc(it.name)}</strong><small>${d.type==="workout"?`${it.sets} × ${esc(it.reps)} · отдых ${esc(it.rest)}`:"Пункт восстановления"}</small></div><button class="action danger" onclick="removeItem(${i})">Убрать</button></div>`).join(""):`<p class="small">Пока список пуст.</p>`;
+}
+function toggleDayTypeFields(){
+ const rest=document.getElementById("editDayType")?.value==="rest";
+ document.getElementById("warmFields")?.classList.toggle("hidden",rest);
+ document.getElementById("workoutFields")?.classList.toggle("hidden",rest);
+}
+function editDay(id){editingDayId=id;screen="manage";render()}
+function saveDayEditor(){
+ const p=activeProgram(),d=p.days.find(x=>x.id===editingDayId);if(!d)return;
+ const dayCode=document.getElementById("editDayCode").value;
+ const found=DAYS.find(x=>x[0]===dayCode);
+ if(found){d.id=found[0];d.day=found[1]}else if(DAYS.some(x=>x[0]===d.id)){d.id="extra_"+Date.now();d.day="ДОП"}
+ d.title=document.getElementById("editDayTitle").value.trim()||"Тренировка";
+ d.subtitle=document.getElementById("editDaySubtitle").value.trim();
+ d.type=document.getElementById("editDayType").value;
+ d.warm=document.getElementById("editWarm")?.value||"";
+ d.cool=document.getElementById("editCool")?.value||"";
+ if(d.type==="rest")d.items=d.items.map(x=>({name:x.name}));
+ savePrograms();editingDayId=null;render();
+}
+function addItemToDay(){
+ const d=activeProgram().days.find(x=>x.id===editingDayId);if(!d)return;
+ const name=document.getElementById("newItemName").value.trim();if(!name){alert("Введи название упражнения или пункта.");return}
+ if(d.type==="workout"){
+  const sets=Number(document.getElementById("newSets").value),reps=document.getElementById("newReps").value.trim(),rest=document.getElementById("newRest").value.trim();
+  if(!Number.isInteger(sets)||sets<1||sets>20||!reps||!rest){alert("Проверь подходы, повторения и отдых.");return}
+  d.items.push({name,sets,reps,rest});
+ }else d.items.push({name});
+ savePrograms();document.getElementById("newItemName").value="";renderEditItems(d);
+}
+function removeItem(i){const d=activeProgram().days.find(x=>x.id===editingDayId);if(!d)return;d.items.splice(i,1);savePrograms();renderEditItems(d)}
+function addDay(){
+ const used=new Set(activeProgram().days.map(d=>d.id)),next=DAYS.find(x=>!used.has(x[0]));
+ const id=next?next[0]:"extra_"+Date.now(),day=next?next[1]:"ДОП";
+ const d={id,day,title:"Новая тренировка",subtitle:"",type:"workout",warm:"10 минут",cool:"5 минут",items:[]};
+ activeProgram().days.push(d);savePrograms();editDay(id);
+}
+function removeDay(id){
+ if(!confirm("Удалить этот день из текущей программы?"))return;
+ const p=activeProgram();p.days=p.days.filter(d=>d.id!==id);savePrograms();render();
+}
+function duplicateProgram(){
+ const p=clone(activeProgram());p.id="program_"+Date.now();p.name=p.name+" — копия";programs.push(p);activeProgramId=p.id;savePrograms();screen="manage";editingDayId=null;render();alert("Создана копия программы. Теперь можно редактировать её отдельно.");
+}
+function renderPrograms(root){
+ let out=`<section class="card"><h2>Мои программы</h2><p>Базовая программа уже добавлена. Создавай копии, чтобы экспериментировать, не меняя исходный вариант.</p><button class="action" onclick="createBlankProgram()">＋ Создать пустую программу</button></section>`;
+ programs.forEach(p=>out+=`<section class="card"><div class="topline"><div><h3>${esc(p.name)}</h3><p>${p.days.length} дней</p></div>${p.id===activeProgramId?'<span class="tag">АКТИВНА</span>':''}</div><button class="action" onclick="selectProgram('${p.id}')">Выбрать</button>${p.id!=="default"?`<button class="action secondary" onclick="renameProgram('${p.id}')">Переименовать</button><button class="action danger" onclick="deleteProgram('${p.id}')">Удалить</button>`:""}</section>`);
+ root.innerHTML=out;
+}
+function createBlankProgram(){
+ const name=prompt("Название новой программы:","Моя программа");if(!name||!name.trim())return;
+ const p={id:"program_"+Date.now(),name:name.trim(),days:[]};programs.push(p);activeProgramId=p.id;activeDayId="mon";savePrograms();screen="manage";render();
+}
+function selectProgram(id){activeProgramId=id;activeDayId=activeProgram().days[0]?.id||"mon";savePrograms();screen="week";render()}
+function renameProgram(id){const p=programs.find(x=>x.id===id);if(!p)return;const name=prompt("Новое название:",p.name);if(name&&name.trim()){p.name=name.trim();savePrograms();render()}}
+function deleteProgram(id){if(id==="default")return;if(!confirm("Удалить программу целиком?"))return;programs=programs.filter(p=>p.id!==id);if(activeProgramId===id)activeProgramId="default";savePrograms();render()}
+function toggleDone(sid,i){workoutState[sid]??={};workoutState[sid].done??={};workoutState[sid].done[i]=!workoutState[sid].done[i];saveState();render()}
+function setLog(sid,i,k,v){workoutState[sid]??={};workoutState[sid].logs??={};workoutState[sid].logs[i]??={};workoutState[sid].logs[i][k]=v;saveState()}
+function saveNotes(sid){workoutState[sid]??={};workoutState[sid].notes=document.getElementById("notes").value;saveState();alert("Заметка сохранена")}
+function resetDay(sid){if(!confirm("Сбросить отметки и записи за этот день?"))return;delete workoutState[sid];saveState();render()}
+if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();try{Telegram.WebApp.setHeaderColor("#101318");Telegram.WebApp.setBackgroundColor("#101318");}catch(e){}}
+render();
+</script>
+</body>
+</html>
